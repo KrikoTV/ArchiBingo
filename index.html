@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Archipelago Bingo</title>
+<meta name="claude:search" content="App di bingo per sessioni Archipelago: si sceglie la grandezza della griglia da 3x3 a 9x9 e viene creata una cartella per ogni slot con location casuali. Si tocca una casella per segnarla in verde. Versione di prova con dati finti.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f6f3;--fg:#1c1c1a;--card:#fff;--line:#d8d8d2;--acc:#2d6a4f;--ok-bg:#9be0b0;--ok-fg:#0d3b1e;--mut:#6b6b64;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161715;--fg:#ececE6;--card:#222320;--line:#3a3b36;--acc:#52b788;--ok-bg:#2f7d4a;--ok-fg:#0b2a16;--mut:#a0a198;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161715;--fg:#ececE6;--card:#222320;--line:#3a3b36;--acc:#52b788;--ok-bg:#2f7d4a;--ok-fg:#0b2a16;--mut:#a0a198;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:16px 12px 32px}
+h1{font-size:22px;margin:4px 0 4px}
+p.sub{color:var(--mut);margin:0 0 16px}
+.sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sizes button{padding:18px 0;font-size:20px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:12px}
+.sizes button:active{background:var(--acc);color:#fff}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.top button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:8px 12px;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap}
+.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tab small{opacity:.75}
+.info{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-bottom:8px}
+.grid{display:grid;gap:4px}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;overflow:hidden;word-break:break-word;hyphens:auto;line-height:1.1}
+.cell.d{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok-bg);opacity:.85}
+.hide{display:none}
+input[type=text],input[type=number],input[type=password]{width:100%;padding:12px;margin:4px 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:16px}
+label{font-size:13px;color:var(--mut)}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.btn{width:100%;padding:14px;margin-top:8px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:16px;font-weight:600}
+.btn.sec{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+#msg{margin-top:12px;font-size:14px;min-height:20px;color:var(--mut)}#msg.err{color:#c0392b}
+.chk{display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px}
+.msgx{margin-top:12px;font-size:14px;min-height:20px;color:var(--mut)}.msgx.err{color:#c0392b}
+.set{display:flex;gap:8px;margin-top:8px}.set .o{flex:1;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:16px}.set .o small{display:block;color:var(--mut);font-size:12px}.set .x{padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg)}
+.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<section id="conn">
+<h1>Archipelago Bingo</h1>
+<p class="sub">Collegati al server per scaricare le location di ogni slot.</p>
+<div class="row"><div><label>Indirizzo server</label><input type="text" id="host" placeholder="archipelago.gg" autocapitalize="off" autocorrect="off"></div><div style="flex:.6"><label>Porta</label><input type="number" id="port" placeholder="38281"></div></div>
+<label>Nome di uno slot (uno qualsiasi)</label><input type="text" id="slot" autocapitalize="off" autocorrect="off">
+<label>Password (se serve)</label><input type="password" id="pw">
+<div class="chk"><input type="checkbox" id="ssl"><span>Connessione sicura (wss)</span></div>
+<button class="btn" id="dl">Scarica i dati</button>
+<div id="msg"></div>
+<div class="note" id="saved"></div>
+<h2 style="font-size:18px;margin:22px 0 4px">Griglie salvate</h2>
+<div id="sets"></div>
+</section>
+<section id="setup" class="hide">
+<h1>Grandezza griglia</h1>
+<p class="sub" id="who"></p>
+<div class="sizes" id="sizes"></div>
+<div id="msg2" class="msgx"></div>
+<button class="btn sec" id="tocon">← Ritorna indietro</button>
+</section>
+<section id="play" class="hide">
+<div class="top"><button id="back">← Menu</button><button id="save">Salva</button><button id="regen">Rigenera</button></div>
+<div id="namebox" class="note hide"><label>Nome di questo insieme di griglie</label><input type="text" id="sname"><div class="row"><button class="btn" id="sok">Salva</button><button class="btn sec" id="scan">Annulla</button></div></div>
+<div class="tabs" id="tabs"></div>
+<div class="info"><span id="game"></span><span id="count"></span></div>
+<div id="live" class="msgx" style="margin:0 0 8px"></div>
+<div class="grid" id="grid"></div>
+</section>
+</main>
+<script>
+function $(i){return document.getElementById(i)}
+var P=null,S={size:0,boards:[],active:0},K="";
+function lget(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function msg(t,err){["msg","msg2"].forEach(function(i){var m=$(i);m.textContent=t;m.className=(i==="msg2"?"msgx":"")+(err?" err":"")})}
+function key(){return($("host").value.trim().toLowerCase()+":"+$("port").value.trim())}
+function view(n){["conn","setup","play"].forEach(function(x){$(x).classList.toggle("hide",x!==n)})}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function refreshSaved(){
+var d=lget("abd_"+key()),st=lget("abs_"+key());
+$("saved").textContent=d?("Dati salvati per questo server: "+d.slots.length+" slot, scaricati il "+new Date(d.at).toLocaleString("it-IT")+"."+""):"Nessun dato salvato per questo server."
+}
+function go(){
+var host=$("host").value.trim(),port=$("port").value.trim(),slot=$("slot").value.trim();
+if(!host||!port||!slot){msg("Compila indirizzo, porta e nome slot.",1);return}
+lset("abc",{host:host,port:port,slot:slot,ssl:$("ssl").checked,pw:$("pw").value});
+msg("");$("who").textContent="Scegli la grandezza: i dati verranno scaricati ora dal server.";view("setup")}
+var els=[],socks=[],okN={},errs={},refused={},liveOn=false,U="",sv=null;
+function ver(p){var a=p.version||{major:0,minor:6,build:0},b=p.generator_version||a,x=[a.major,a.minor,a.build],y=[b.major,b.minor,b.build],m=x;for(var i=0;i<3;i++){if(y[i]>x[i]){m=y;break}if(y[i]<x[i])break}return{major:m[0],minor:m[1],build:m[2],class:"Version"}}
+function liveStatus(){
+var n=Object.keys(okN).length,t=S.boards.length,ek=Object.keys(errs),e=$("live");
+if(!U){e.textContent="Live non disponibile per questo salvataggio (nessun server memorizzato).";e.className="msgx err";return}
+e.className="msgx"+(ek.length?" err":"");
+e.style.whiteSpace="pre-line";e.textContent="● Live: "+n+"/"+t+" slot collegati"+ek.map(function(k){return"\n✕ "+S.boards[k].name+" ("+S.boards[k].game+"): "+errs[k]}).join("")}
+function stopLive(){liveOn=false;socks.forEach(function(w){try{w.onclose=null;w.close()}catch(e){}});socks=[];okN={};errs={};refused={}}
+function startLive(){stopLive();if(!U||!S.boards.length){liveStatus();return}liveOn=true;S.boards.forEach(function(b,i){conn(b,i)});liveStatus()}
+function apply(i,ids){
+var b=S.boards[i],set={},ch=false;ids.forEach(function(x){set[x]=1});
+b.cells.forEach(function(c,j){if(c.id!=null&&set[c.id]&&!c.d){c.d=1;ch=true;if(i===S.active&&els[j])els[j].classList.add("d")}});
+if(ch){if(i===S.active)cnt();dirty=true;upd();if(S.id){clearTimeout(sv);sv=setTimeout(writeSet,1500)}}}
+function conn(b,i){
+if(!liveOn)return;var ws;
+try{ws=new WebSocket(U)}catch(e){errs[i]="connessione bloccata";liveStatus();return}
+socks[i]=ws;
+ws.onmessage=function(e){var pk;try{pk=JSON.parse(e.data)}catch(x){return}
+pk.forEach(function(p){
+if(p.cmd==="RoomInfo"){var c=lget("abc")||{};ws.send(JSON.stringify([{cmd:"Connect",password:c.pw||"",game:b.game,name:b.name,uuid:"bingo-"+i+"-"+Math.random().toString(36).slice(2),version:ver(p),items_handling:0,tags:["Tracker"],slot_data:false}]))}
+else if(p.cmd==="Connected"){okN[i]=1;delete errs[i];apply(i,p.checked_locations||[]);liveStatus()}
+else if(p.cmd==="RoomUpdate"&&p.checked_locations){apply(i,p.checked_locations)}
+else if(p.cmd==="ConnectionRefused"){errs[i]=(p.errors||[]).join(", ");refused[i]=1;liveStatus()}})};
+ws.onclose=function(){if(!okN[i]&&!errs[i])errs[i]="connessione chiusa dal server";delete okN[i];liveStatus();if(liveOn&&!refused[i])setTimeout(function(){if(liveOn&&socks[i]===ws)conn(b,i)},5000)}}
+var dirty=false;
+function upd(){$("save").textContent=dirty?"Salva ●":"Salvato ✓"}
+function writeSet(){var all=lget("abset")||{};all[S.id]={name:S.name,key:K,S:S,at:Date.now()};if(lset("abset",all)){dirty=false;upd();return true}msg("Spazio insufficiente per salvare.",1);return false}
+function saveSet(){if(S.id){writeSet();return}$("sname").value="";$("namebox").classList.remove("hide");$("sname").focus()}
+function renderSets(){
+var box=$("sets");box.innerHTML="";var all=lget("abset")||{},ids=Object.keys(all).sort(function(a,b){return all[b].at-all[a].at});
+if(!ids.length){var e=document.createElement("div");e.className="msgx";e.textContent="Nessuna griglia salvata.";box.appendChild(e);return}
+ids.forEach(function(id){var it=all[id],row=document.createElement("div");row.className="set";
+var o=document.createElement("button");o.className="o";o.textContent=it.name;var sm=document.createElement("small");sm.textContent=it.key+" · "+it.S.size+"×"+it.S.size+" · "+new Date(it.at).toLocaleString("it-IT");o.appendChild(sm);
+o.onclick=function(){S=it.S;K=it.key;U=S.url||"";P=lget("abd_"+K);dirty=false;upd();show();startLive()};
+var x=document.createElement("button"),arm=false;x.className="x";x.textContent="✕";
+x.onclick=function(){if(!arm){arm=true;x.textContent="Sicuro?";setTimeout(function(){arm=false;x.textContent="✕"},3000);return}delete all[id];lset("abset",all);renderSets()};
+row.appendChild(o);row.appendChild(x);box.appendChild(row)})}
+function download(size){
+var host=$("host").value.trim().replace(/^[a-z]+:\/\//i,"").replace(/\/.*$/,"").replace(/:\d+$/,""),port=$("port").value.trim(),slot=$("slot").value.trim();
+if(!host||!port||!slot){msg("Compila indirizzo, porta e nome slot.",1);return}
+lset("abc",{host:host,port:port,slot:slot,ssl:$("ssl").checked});
+var url=($("ssl").checked?"wss://":"ws://")+host+":"+port,ws,done=false,slots=[];
+msg("Connessione a "+url+" …");$("dl").disabled=true;
+function fin(t,err){if(done)return;done=true;clearTimeout(tm);$("dl").disabled=false;try{ws.close()}catch(e){}msg(t,err)}
+var tm=setTimeout(function(){fin("Nessuna risposta dal server (timeout). Controlla indirizzo, porta e wss.",1)},20000);
+try{ws=new WebSocket(url)}catch(e){fin("Impossibile aprire "+url+" ("+(e.name||"errore")+"). Se è un SecurityError, la pagina è aperta in un ambiente che blocca le connessioni (anteprima dentro Claude): scarica il file e aprilo dal tuo hosting.",1);return}
+ws.onerror=function(){fin("Connessione fallita. Se questa pagina è su https devi usare wss.",1)};
+ws.onclose=function(){if(!done)fin("Connessione chiusa dal server.",1)};
+ws.onmessage=function(e){
+var pk;try{pk=JSON.parse(e.data)}catch(x){return}
+pk.forEach(function(p){
+if(p.cmd==="RoomInfo"){msg("Autenticazione …");ws.send(JSON.stringify([{cmd:"Connect",password:$("pw").value,game:"",name:slot,uuid:"bingo-"+Math.random().toString(36).slice(2),version:ver(p),items_handling:0,tags:["Tracker","TextOnly"],slot_data:false}]))}
+else if(p.cmd==="ConnectionRefused"){fin("Connessione rifiutata: "+(p.errors||[]).join(", "),1)}
+else if(p.cmd==="Connected"){
+var si=p.slot_info||{};
+slots=Object.keys(si).sort(function(a,b){return a-b}).map(function(k){return si[k]}).filter(function(s){return s.type===1&&s.game!=="Archipelago"}).map(function(s){return{name:s.name,game:s.game}});
+var games=[];slots.forEach(function(s){if(games.indexOf(s.game)<0)games.push(s.game)});
+msg("Scarico le location di "+games.length+" giochi …");
+ws.send(JSON.stringify([{cmd:"GetDataPackage",games:games}]))}
+else if(p.cmd==="DataPackage"){
+var locs={},ids={},g=p.data.games||{};
+Object.keys(g).forEach(function(n){var m=g[n].location_name_to_id||{};locs[n]=Object.keys(m);ids[n]=locs[n].map(function(k){return m[k]})});
+var d={slots:slots,locs:locs,ids:ids,at:Date.now()};var ok=lset("abd_"+key(),d);P=d;K=key();U=url;fin(ok?"":"Dati non salvati (spazio insufficiente), ma le griglie funzionano.",!ok);build(size)}
+})}}
+function build(size){
+S.size=size;S.active=0;
+S.boards=P.slots.map(function(s){var nm=P.locs[s.game]||[],ii=(P.ids&&P.ids[s.game])||[];var l=shuffle(nm.map(function(_,k){return k})).slice(0,size*size).map(function(k){return{t:nm[k],id:ii[k]==null?null:ii[k],d:0}});while(l.length<size*size)l.push({t:"",d:0,e:1});return{name:s.name,game:s.game,cells:l}});
+S.id=null;S.name=null;S.url=U;dirty=true;upd();show();startLive()}
+function show(){
+if(!S.size){view("setup");return}
+view("play");
+var tabs=$("tabs");tabs.innerHTML="";
+S.boards.forEach(function(b,i){var e=document.createElement("button");e.className="tab"+(i===S.active?" on":"");e.textContent=b.name;e.onclick=function(){S.active=i;show()};tabs.appendChild(e)});
+$("regen").classList.toggle("hide",!P);var b=S.boards[S.active];
+$("game").textContent=b.name+" · "+b.game;
+var g=$("grid");g.innerHTML="";els=[];g.style.gridTemplateColumns="repeat("+S.size+",1fr)";
+var fs=({3:15,4:13,5:11,6:10,7:9,8:8,9:7})[S.size];
+b.cells.forEach(function(c){var e=document.createElement("div");e.className="cell"+(c.d?" d":"");e.style.fontSize=fs+"px";e.textContent=c.t;els.push(e);g.appendChild(e)});
+cnt()}
+function cnt(){var b=S.boards[S.active],t=b.cells.filter(function(c){return!c.e});$("count").textContent=t.filter(function(c){return c.d}).length+" / "+t.length}
+var sz=$("sizes");
+for(var n=3;n<=9;n++){(function(n){var b=document.createElement("button");b.textContent=n+"×"+n;b.onclick=function(){download(n)};sz.appendChild(b)})(n)}
+$("back").onclick=function(){
+stopLive();
+$("namebox").classList.add("hide");
+if(dirty||!S.id){
+if(!S.id){var all=lget("abset")||{},mx=0;Object.keys(all).forEach(function(k){var m=/^Salvataggio #(\d+)$/.exec(all[k].name);if(m)mx=Math.max(mx,+m[1])});S.id="s"+Date.now();S.name=S.name||("Salvataggio #"+(mx+1))}
+if(!writeSet()&&!lget("abset"))S.id=null}
+msg("");view("conn");refreshSaved();renderSets()};
+$("regen").onclick=function(){build(S.size)};
+$("tocon").onclick=function(){msg("");view("conn");refreshSaved()};
+$("dl").onclick=go;$("save").onclick=saveSet;$("scan").onclick=function(){$("namebox").classList.add("hide")};$("sok").onclick=function(){var n=$("sname").value.trim();if(!n){$("sname").focus();return}S.id="s"+Date.now();S.name=n;if(writeSet())$("namebox").classList.add("hide");else S.id=null};
+["host","port"].forEach(function(i){$(i).oninput=refreshSaved});
+var c=lget("abc");if(c){$("host").value=c.host;$("port").value=c.port;$("slot").value=c.slot;$("ssl").checked=!!c.ssl;$("pw").value=c.pw||""}
+refreshSaved();renderSets();view("conn");
+</script>
+</body>
+</html>
